@@ -1,0 +1,1142 @@
+AR Hologram Piano — index.html
+
+Save the following as "index.html".
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AR Hologram Piano</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  font-family: "Segoe UI", sans-serif;
+  color: #bafaff;
+}
+
+#camera {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+  filter: brightness(.48) contrast(1.2) saturate(.65) hue-rotate(145deg);
+}
+
+#overlay {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+#hud {
+  position: fixed;
+  top: 18px;
+  left: 20px;
+  z-index: 5;
+  font-size: 11px;
+  letter-spacing: 3px;
+  color: #00eaff;
+  text-shadow: 0 0 12px #00eaff;
+  pointer-events: none;
+}
+
+#status {
+  margin-top: 9px;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  color: #8caebd;
+}
+
+#controls {
+  position: fixed;
+  right: 18px;
+  top: 18px;
+  width: 220px;
+  padding: 15px;
+  z-index: 10;
+  background: rgba(0, 10, 22, .72);
+  border: 1px solid rgba(0, 220, 255, .25);
+  border-radius: 9px;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 0 20px rgba(0, 180, 255, .08);
+}
+
+.panel-title {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: #00eaff;
+  margin-bottom: 15px;
+}
+
+.control {
+  margin-bottom: 13px;
+}
+
+.control label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: #9cc8d8;
+  margin-bottom: 7px;
+}
+
+.control output {
+  color: #00efff;
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: #00eaff;
+  cursor: pointer;
+}
+
+button {
+  width: 100%;
+  padding: 10px;
+  margin-top: 5px;
+  border: 1px solid #00cfff;
+  background: rgba(0, 200, 255, .1);
+  color: #00eaff;
+  font-size: 10px;
+  letter-spacing: 2px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: rgba(0, 220, 255, .25);
+  box-shadow: 0 0 15px #008cff;
+}
+
+#instructions {
+  position: fixed;
+  bottom: 15px;
+  left: 0;
+  width: 100%;
+  text-align: center;
+  z-index: 5;
+  color: rgba(120, 220, 255, .65);
+  font-size: 10px;
+  letter-spacing: 2px;
+  pointer-events: none;
+}
+
+#startScreen {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: rgba(0, 0, 0, .86);
+}
+
+.start-box {
+  width: min(90%, 380px);
+  padding: 30px;
+  text-align: center;
+  border: 1px solid rgba(0, 220, 255, .45);
+  background: rgba(0, 20, 40, .8);
+  box-shadow: 0 0 40px rgba(0, 190, 255, .15);
+  border-radius: 12px;
+}
+
+.start-box h1 {
+  color: #00eaff;
+  font-size: 23px;
+  letter-spacing: 4px;
+  margin-bottom: 14px;
+}
+
+.start-box p {
+  color: #8ebbc9;
+  font-size: 12px;
+  line-height: 1.8;
+  margin-bottom: 20px;
+}
+
+#startBtn {
+  padding: 14px;
+  font-size: 12px;
+}
+
+#cameraError {
+  font-size: 11px;
+  color: #ff8181;
+  margin-top: 12px;
+  line-height: 1.5;
+}
+
+@media(max-width:600px) {
+  #controls {
+    width: 165px;
+    right: 9px;
+    top: 10px;
+    padding: 10px;
+  }
+
+  #hud {
+    left: 10px;
+    top: 12px;
+    font-size: 9px;
+    letter-spacing: 1px;
+  }
+
+  .panel-title {
+    font-size: 9px;
+    margin-bottom: 10px;
+  }
+
+  .control {
+    margin-bottom: 8px;
+  }
+
+  #instructions {
+    font-size: 8px;
+    letter-spacing: 1px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<video id="camera" autoplay playsinline muted></video>
+<canvas id="overlay"></canvas>
+
+<div id="hud">
+  <div>◈ HOLO PIANO / AR-01</div>
+  <div id="status">SYSTEM STANDBY</div>
+</div>
+
+<div id="controls">
+  <div class="panel-title">HOLOGRAM CALIBRATION</div>
+
+  <div class="control">
+    <label>
+      KEYBOARD HEIGHT
+      <output id="heightValue">72%</output>
+    </label>
+    <input id="heightSlider" type="range"
+           min="45" max="90" value="72">
+  </div>
+
+  <div class="control">
+    <label>
+      KEYBOARD SCALE
+      <output id="scaleValue">85%</output>
+    </label>
+    <input id="scaleSlider" type="range"
+           min="50" max="120" value="85">
+  </div>
+
+  <div class="control">
+    <label>
+      TRIGGER SENSITIVITY
+      <output id="sensitivityValue">55%</output>
+    </label>
+    <input id="sensitivitySlider" type="range"
+           min="10" max="100" value="55">
+  </div>
+
+  <button id="recenterBtn">↻ RECENTER KEYBOARD</button>
+  <button id="cameraBtn">SWITCH CAMERA</button>
+</div>
+
+<div id="instructions">
+  RAISE YOUR INDEX FINGER • DIP INTO A KEY • PLAY THE HOLOGRAM
+</div>
+
+<div id="startScreen">
+  <div class="start-box">
+    <h1>HOLO PIANO</h1>
+    <p>
+      Enter an augmented reality musical experience.<br>
+      Your webcam will track your fingertips and turn
+      virtual piano keys into playable instruments.
+    </p>
+    <button id="startBtn">INITIALIZE HOLOGRAM</button>
+    <div id="cameraError"></div>
+  </div>
+</div>
+
+<!-- MediaPipe Hands CDN -->
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+
+<script>
+(() => {
+"use strict";
+
+// ==========================================
+// DOM
+// ==========================================
+
+const video = document.getElementById("camera");
+const canvas = document.getElementById("overlay");
+const ctx = canvas.getContext("2d");
+
+const status = document.getElementById("status");
+const startScreen = document.getElementById("startScreen");
+const errorBox = document.getElementById("cameraError");
+
+const heightSlider = document.getElementById("heightSlider");
+const scaleSlider = document.getElementById("scaleSlider");
+const sensitivitySlider = document.getElementById("sensitivitySlider");
+
+const heightValue = document.getElementById("heightValue");
+const scaleValue = document.getElementById("scaleValue");
+const sensitivityValue = document.getElementById("sensitivityValue");
+
+// ==========================================
+// CONFIGURATION
+// ==========================================
+
+const notes = [
+  {name:"C4", midi:60, black:false},
+  {name:"C#4", midi:61, black:true},
+  {name:"D4", midi:62, black:false},
+  {name:"D#4", midi:63, black:true},
+  {name:"E4", midi:64, black:false},
+  {name:"F4", midi:65, black:false},
+  {name:"F#4", midi:66, black:true},
+  {name:"G4", midi:67, black:false},
+  {name:"G#4", midi:68, black:true},
+  {name:"A4", midi:69, black:false},
+  {name:"A#4", midi:70, black:true},
+  {name:"B4", midi:71, black:false}
+];
+
+let W = 0;
+let H = 0;
+let dpr = 1;
+
+let keyboardY = 0.72;
+let keyboardScale = 0.85;
+let sensitivity = 0.55;
+
+let hands = null;
+let cameraStream = null;
+let cameraFacing = "user";
+let cameraReady = false;
+let processing = false;
+let lastFrameTime = 0;
+
+let handPoints = [];
+let previousTipY = new Map();
+let activeNotes = new Map();
+let ripples = [];
+let particles = [];
+let keyGeometry = [];
+
+let audio = null;
+let master = null;
+
+let animationRunning = true;
+let frameId = null;
+
+// ==========================================
+// RESPONSIVE CANVAS
+// ==========================================
+
+function resize() {
+  W = window.innerWidth;
+  H = window.innerHeight;
+
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
+
+  canvas.style.width = W + "px";
+  canvas.style.height = H + "px";
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  buildKeyboard();
+}
+
+window.addEventListener("resize", resize);
+
+// ==========================================
+// KEYBOARD GEOMETRY
+// ==========================================
+
+function buildKeyboard() {
+  const totalWidth = Math.min(W * 0.92, 1000) * keyboardScale;
+  const whiteCount = 7;
+  const whiteWidth = totalWidth / whiteCount;
+
+  const blackWidth = whiteWidth * 0.57;
+
+  const keyHeight = Math.min(H * 0.26, 220);
+  const top = H * keyboardY;
+
+  const left = (W - totalWidth) / 2;
+
+  keyGeometry = [];
+
+  let whiteCounter = 0;
+
+  for (let i = 0; i < notes.length; i++) {
+    const note = notes[i];
+
+    let x;
+
+    if (note.black) {
+      x = left + whiteCounter * whiteWidth - blackWidth / 2;
+    } else {
+      x = left + whiteCounter * whiteWidth;
+      whiteCounter++;
+    }
+
+    keyGeometry.push({
+      index:i,
+      x:x,
+      y:top,
+      w:note.black ? blackWidth : whiteWidth,
+      h:note.black ? keyHeight * 0.61 : keyHeight,
+      black:note.black,
+      name:note.name
+    });
+  }
+}
+
+// ==========================================
+// CALIBRATION SLIDERS
+// ==========================================
+
+heightSlider.addEventListener("input", () => {
+  keyboardY = heightSlider.value / 100;
+  heightValue.textContent = heightSlider.value + "%";
+  buildKeyboard();
+});
+
+scaleSlider.addEventListener("input", () => {
+  keyboardScale = scaleSlider.value / 100;
+  scaleValue.textContent = scaleSlider.value + "%";
+  buildKeyboard();
+});
+
+sensitivitySlider.addEventListener("input", () => {
+  sensitivity = sensitivitySlider.value / 100;
+  sensitivityValue.textContent = sensitivitySlider.value + "%";
+});
+
+document.getElementById("recenterBtn").addEventListener("click", () => {
+  heightSlider.value = 72;
+  scaleSlider.value = 85;
+
+  keyboardY = 0.72;
+  keyboardScale = 0.85;
+
+  heightValue.textContent = "72%";
+  scaleValue.textContent = "85%";
+
+  buildKeyboard();
+});
+
+// ==========================================
+// WEB AUDIO SYNTHESIZER
+// ==========================================
+
+function initializeAudio() {
+  if (audio) {
+    if (audio.state === "suspended") audio.resume();
+    return;
+  }
+
+  const AudioClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioClass) throw new Error("Web Audio API unavailable.");
+
+  audio = new AudioClass();
+
+  master = audio.createGain();
+  master.gain.value = 0.35;
+
+  const compressor = audio.createDynamicsCompressor();
+
+  compressor.threshold.value = -20;
+  compressor.knee.value = 15;
+  compressor.ratio.value = 4;
+  compressor.attack.value = 0.005;
+  compressor.release.value = 0.2;
+
+  master.connect(compressor);
+  compressor.connect(audio.destination);
+}
+
+function playNote(index) {
+  if (!audio || activeNotes.has(index)) return;
+
+  const now = audio.currentTime;
+  const frequency = 440 * Math.pow(
+    2,
+    (notes[index].midi - 69) / 12
+  );
+
+  const gain = audio.createGain();
+
+  const filter = audio.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.frequency.value = 3800;
+
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.24, now + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.13, now + 0.15);
+
+  filter.connect(gain);
+  gain.connect(master);
+
+  const oscillators = [];
+
+  [
+    {ratio:1, volume:1},
+    {ratio:2, volume:0.28},
+    {ratio:3, volume:0.08}
+  ].forEach(partial => {
+    const osc = audio.createOscillator();
+    const layer = audio.createGain();
+
+    osc.type = "sine";
+    osc.frequency.value = frequency * partial.ratio;
+    layer.gain.value = partial.volume;
+
+    osc.connect(layer);
+    layer.connect(filter);
+
+    osc.start(now);
+
+    oscillators.push(osc);
+  });
+
+  activeNotes.set(index, {
+    gain,
+    oscillators
+  });
+
+  triggerRipple(index);
+}
+
+function stopNote(index) {
+  if (!audio || !activeNotes.has(index)) return;
+
+  const voice = activeNotes.get(index);
+  const now = audio.currentTime;
+
+  voice.gain.gain.cancelScheduledValues(now);
+  voice.gain.gain.setValueAtTime(
+    Math.max(voice.gain.gain.value, 0.0001),
+    now
+  );
+
+  voice.gain.gain.exponentialRampToValueAtTime(
+    0.0001,
+    now + 0.35
+  );
+
+  voice.oscillators.forEach(osc => {
+    try {
+      osc.stop(now + 0.4);
+    } catch(e) {}
+  });
+
+  activeNotes.delete(index);
+}
+
+// ==========================================
+// KEY RIPPLE EFFECT
+// ==========================================
+
+function triggerRipple(index) {
+  const key = keyGeometry[index];
+
+  if (!key) return;
+
+  ripples.push({
+    x:key.x + key.w / 2,
+    y:key.y + key.h * 0.55,
+    radius:2,
+    maxRadius:Math.max(key.w, key.h) * 0.75,
+    alpha:1,
+    hue:185
+  });
+
+  for (let i = 0; i < 12; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 0.5 + Math.random() * 2;
+
+    particles.push({
+      x:key.x + key.w / 2,
+      y:key.y + key.h * 0.55,
+      vx:Math.cos(angle) * speed,
+      vy:Math.sin(angle) * speed,
+      life:1,
+      size:1 + Math.random() * 2
+    });
+  }
+}
+
+// ==========================================
+// DRAWING UTILITIES
+// ==========================================
+
+function roundedRect(x,y,w,h,r) {
+  ctx.beginPath();
+  ctx.roundRect(x,y,w,h,r);
+}
+
+function drawKey(key, time) {
+  const active = activeNotes.has(key.index);
+
+  const {x,y,w,h,black} = key;
+
+  ctx.save();
+
+  // Main key glow
+  ctx.shadowColor = active ? "#ffffff" : "#00dfff";
+  ctx.shadowBlur = active ? 30 : 12;
+
+  const gradient = ctx.createLinearGradient(x,y,x,y+h);
+
+  if (active) {
+    gradient.addColorStop(0,"rgba(80,255,255,.55)");
+    gradient.addColorStop(1,"rgba(0,100,255,.22)");
+  } else {
+    gradient.addColorStop(0, black
+      ? "rgba(0,130,200,.22)"
+      : "rgba(0,220,255,.12)");
+
+    gradient.addColorStop(1,"rgba(0,50,140,.16)");
+  }
+
+  ctx.fillStyle = gradient;
+
+  roundedRect(x+1,y+1,w-2,h-2,5);
+  ctx.fill();
+
+  // Outer neon border
+  ctx.lineWidth = active ? 2.5 : 1.4;
+
+  ctx.strokeStyle = active
+    ? "#ffffff"
+    : "rgba(0,225,255,.85)";
+
+  ctx.stroke();
+
+  // Inner wireframe
+  ctx.shadowBlur = 4;
+  ctx.strokeStyle = "rgba(0,220,255,.25)";
+  ctx.lineWidth = 0.7;
+
+  roundedRect(x+5,y+5,w-10,h-10,4);
+  ctx.stroke();
+
+  // Key bottom light
+  ctx.shadowBlur = active ? 20 : 8;
+  ctx.fillStyle = active ? "#ffffff" : "#00cfff";
+
+  ctx.fillRect(
+    x+w*0.25,
+    y+h-3,
+    w*0.5,
+    1.5
+  );
+
+  // Note labels
+  ctx.shadowBlur = 5;
+  ctx.font = "10px monospace";
+  ctx.textAlign = "center";
+  ctx.fillStyle = active ? "#ffffff" : "rgba(150,245,255,.8)";
+
+  ctx.fillText(
+    key.name,
+    x+w/2,
+    y+h-14
+  );
+
+  ctx.restore();
+}
+
+// ==========================================
+// FLOATING FREQUENCY BARS
+// ==========================================
+
+function drawFrequencyBars(time) {
+  keyGeometry.forEach((key, index) => {
+    const active = activeNotes.has(index);
+
+    const barCount = 7;
+    const center = key.x + key.w/2;
+    const baseY = key.y - 8;
+
+    for (let i=0; i<barCount; i++) {
+      const wave = Math.sin(time*0.003 + i*0.8 + index);
+      const height = active
+        ? 12 + Math.abs(wave)*30
+        : 3 + Math.abs(wave)*7;
+
+      const x = center + (i-3)*4;
+
+      ctx.fillStyle = active
+        ? "rgba(0,255,255,.9)"
+        : "rgba(0,180,255,.38)";
+
+      ctx.shadowColor = "#00dfff";
+      ctx.shadowBlur = active ? 12 : 4;
+
+      ctx.fillRect(
+        x,
+        baseY-height,
+        2,
+        height
+      );
+    }
+  });
+
+  ctx.shadowBlur = 0;
+}
+
+// ==========================================
+// RIPPLE ANIMATION
+// ==========================================
+
+function drawRipples() {
+  ripples = ripples.filter(r => r.alpha > 0.02);
+
+  ripples.forEach(r => {
+    r.radius += 2.8;
+    r.alpha *= 0.94;
+
+    ctx.beginPath();
+
+    ctx.arc(r.x,r.y,r.radius,0,Math.PI*2);
+
+    ctx.strokeStyle =
+      `rgba(0,240,255,${r.alpha})`;
+
+    ctx.lineWidth = 2;
+    ctx.shadowColor = "#00eaff";
+    ctx.shadowBlur = 18;
+
+    ctx.stroke();
+  });
+
+  ctx.shadowBlur = 0;
+}
+
+// ==========================================
+// PARTICLE EFFECT
+// ==========================================
+
+function drawParticles() {
+  particles = particles.filter(p => p.life > 0.02);
+
+  particles.forEach(p => {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.life *= 0.94;
+
+    ctx.beginPath();
+
+    ctx.arc(
+      p.x,
+      p.y,
+      p.size,
+      0,
+      Math.PI*2
+    );
+
+    ctx.fillStyle = `rgba(0,230,255,${p.life})`;
+    ctx.shadowColor = "#00eaff";
+    ctx.shadowBlur = 10;
+
+    ctx.fill();
+  });
+
+  ctx.shadowBlur = 0;
+}
+
+// ==========================================
+// HAND TRACKING VISUALIZATION
+// ==========================================
+
+function drawHands() {
+  handPoints.forEach(hand => {
+    const tip = hand.tip;
+
+    const x = tip.x * W;
+    const y = tip.y * H;
+
+    // Fingertip targeting rings
+    ctx.save();
+
+    ctx.beginPath();
+    ctx.arc(x,y,13,0,Math.PI*2);
+
+    ctx.strokeStyle = "#00ffff";
+    ctx.lineWidth = 2;
+    ctx.shadowColor = "#00ffff";
+    ctx.shadowBlur = 18;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(x,y,4,0,Math.PI*2);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+
+    // Targeting crosshair
+    ctx.beginPath();
+    ctx.moveTo(x-22,y);
+    ctx.lineTo(x-9,y);
+    ctx.moveTo(x+9,y);
+    ctx.lineTo(x+22,y);
+    ctx.moveTo(x,y-22);
+    ctx.lineTo(x,y-9);
+    ctx.moveTo(x,y+9);
+    ctx.lineTo(x,y+22);
+
+    ctx.strokeStyle = "rgba(0,230,255,.7)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.restore();
+  });
+}
+
+// ==========================================
+// MAIN RENDER LOOP
+// ==========================================
+
+function render(time) {
+  if (!animationRunning) return;
+
+  ctx.clearRect(0,0,W,H);
+
+  // Keyboard
+  keyGeometry
+    .filter(k => !k.black)
+    .forEach(k => drawKey(k,time));
+
+  keyGeometry
+    .filter(k => k.black)
+    .forEach(k => drawKey(k,time));
+
+  // Holographic visualization
+  drawFrequencyBars(time);
+  drawRipples();
+  drawParticles();
+
+  // Hand tracking
+  drawHands();
+
+  frameId = requestAnimationFrame(render);
+}
+
+// ==========================================
+// FINGERTIP KEY DETECTION
+// ==========================================
+
+function getKeyAt(x,y) {
+  // Black keys get priority
+  for (const key of keyGeometry) {
+    if (!key.black) continue;
+
+    if (
+      x >= key.x &&
+      x <= key.x + key.w &&
+      y >= key.y &&
+      y <= key.y + key.h
+    ) {
+      return key.index;
+    }
+  }
+
+  for (const key of keyGeometry) {
+    if (key.black) continue;
+
+    if (
+      x >= key.x &&
+      x <= key.x + key.w &&
+      y >= key.y &&
+      y <= key.y + key.h
+    ) {
+      return key.index;
+    }
+  }
+
+  return null;
+}
+
+function processHandResults(results) {
+  const now = performance.now();
+
+  handPoints = [];
+
+  const nextContacts = new Map();
+
+  if (results.multiHandLandmarks) {
+    results.multiHandLandmarks.forEach((landmarks, handIndex) => {
+
+      // MediaPipe landmark 8 = index fingertip
+      const tip = landmarks[8];
+
+      // Camera is mirrored, so mirror normalized X.
+      const x = (1-tip.x) * W;
+      const y = tip.y * H;
+
+      handPoints.push({
+        tip:{x:x/W,y:y/H}
+      });
+
+      const oldY = previousTipY.get(handIndex);
+
+      const keyIndex = getKeyAt(x,y);
+
+      // Positive downward movement in screen coordinates.
+      const dipped = oldY !== undefined &&
+        (y-oldY) > (1-sensitivity)*30 + 2;
+
+      if (keyIndex !== null) {
+        nextContacts.set(keyIndex, handIndex);
+
+        // Trigger on entry, or a downward dip into a key.
+        const wasActive = activeNotes.has(keyIndex);
+
+        if (!wasActive && (dipped || oldY === undefined)) {
+          playNote(keyIndex);
+        }
+      }
+
+      previousTipY.set(handIndex,y);
+    });
+  }
+
+  // Release notes no longer occupied by any fingertip.
+  for (const index of [...activeNotes.keys()]) {
+    if (!nextContacts.has(index)) {
+      stopNote(index);
+    }
+  }
+
+  if (handPoints.length > 0) {
+    status.textContent =
+      "TRACKING ACTIVE / " + handPoints.length + " HAND(S)";
+    status.style.color = "#00ffcc";
+  } else {
+    status.textContent = "SEARCHING FOR HANDS...";
+    status.style.color = "#8caebd";
+    previousTipY.clear();
+  }
+}
+
+// ==========================================
+// MEDIAPIPE INITIALIZATION
+// ==========================================
+
+async function initializeHands() {
+  if (!window.Hands) {
+    throw new Error(
+      "MediaPipe failed to load. Check your internet connection."
+    );
+  }
+
+  hands = new Hands({
+    locateFile: file =>
+      `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+  });
+
+  hands.setOptions({
+    maxNumHands: 2,
+    modelComplexity: 1,
+    minDetectionConfidence: 0.65,
+    minTrackingConfidence: 0.6
+  });
+
+  hands.onResults(processHandResults);
+
+  cameraStream = await navigator.mediaDevices.getUserMedia({
+    audio:false,
+    video:{
+      facingMode:cameraFacing,
+      width:{ideal:1280},
+      height:{ideal:720}
+    }
+  });
+
+  video.srcObject = cameraStream;
+  await video.play();
+
+  cameraReady = true;
+
+  status.textContent = "CAMERA ONLINE / INITIALIZING TRACKING";
+
+  processCamera();
+}
+
+// ==========================================
+// CAMERA PROCESSING
+// ==========================================
+
+async function processCamera() {
+  if (!cameraReady || !hands) return;
+
+  if (video.readyState >= 2 && !processing) {
+    processing = true;
+
+    try {
+      await hands.send({image:video});
+    } catch(error) {
+      console.error("Hand tracking error:",error);
+    }
+
+    processing = false;
+  }
+
+  if (cameraReady) {
+    setTimeout(processCamera, 20);
+  }
+}
+
+// ==========================================
+// START EXPERIENCE
+// ==========================================
+
+document.getElementById("startBtn").addEventListener("click", async () => {
+  const button = document.getElementById("startBtn");
+
+  button.disabled = true;
+  button.textContent = "INITIALIZING...";
+
+  try {
+    initializeAudio();
+
+    await initializeHands();
+
+    startScreen.style.display = "none";
+
+    animationRunning = true;
+    render(performance.now());
+
+  } catch(error) {
+    console.error(error);
+
+    errorBox.textContent =
+      error.name === "NotAllowedError"
+        ? "Camera permission denied. Please allow camera access."
+        : error.message;
+
+    button.disabled = false;
+    button.textContent = "TRY AGAIN";
+  }
+});
+
+// ==========================================
+// CAMERA SWITCHING
+// ==========================================
+
+document.getElementById("cameraBtn").addEventListener("click", async () => {
+  if (!cameraReady) return;
+
+  cameraFacing = cameraFacing === "user"
+    ? "environment"
+    : "user";
+
+  cameraReady = false;
+
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(track => track.stop());
+  }
+
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      audio:false,
+      video:{
+        facingMode:cameraFacing,
+        width:{ideal:1280},
+        height:{ideal:720}
+      }
+    });
+
+    video.srcObject = cameraStream;
+    await video.play();
+
+    cameraReady = true;
+    previousTipY.clear();
+    processCamera();
+
+  } catch(error) {
+    status.textContent = "CAMERA SWITCH FAILED";
+    console.error(error);
+  }
+});
+
+// ==========================================
+// CLEANUP
+// ==========================================
+
+window.addEventListener("beforeunload", () => {
+  animationRunning = false;
+
+  if (frameId) cancelAnimationFrame(frameId);
+
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(track => track.stop());
+  }
+
+  if (hands) hands.close();
+
+  if (audio) audio.close();
+});
+
+// INITIAL LAYOUT
+resize();
+
+})();
+</script>
+
+</body>
+</html>
+
+How to run
+
+1. Save the code as "index.html".
+2. Start a local server (webcam access generally requires HTTPS or localhost).
+3. Open the page in Chrome.
+4. Click INITIALIZE HOLOGRAM.
+5. Allow webcam access.
+6. Hold your hand in front of the camera and move your index fingertip over the virtual keys.
+
+For example, you can run it using Python:
+
+python -m http.server 8000
+
+Then visit "http://localhost:8000".
+
+Calibration guide
+
+Control| Purpose
+Keyboard height| Moves the holographic piano up or down
+Keyboard scale| Changes the keyboard width
+Trigger sensitivity| Controls how much downward fingertip movement is required
+Recenter| Restores the default keyboard position
+Switch camera| Changes between front and rear cameras
+
+Important: The keyboard is a screen-space AR overlay rather than a true 3D spatially anchored object. It uses mirrored MediaPipe fingertip coordinates to align your hand with the visible keys. The webcam image is mirrored independently of the actual camera stream.
+
+For the Pepper's Ghost effect, position the display beneath your 45-degree reflective glass, darken the surrounding environment, and increase display brightness. The cyan outlines and ripples should produce a convincing floating-piano effect
